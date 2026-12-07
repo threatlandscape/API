@@ -92,9 +92,9 @@ GET https://api.threatlandscape.io/rest/v1/stix_bundles
 |------------|--------------------------------------------------------------------|
 | `select`   | Comma-separated list of columns to return. Use `*` for all.       |
 | `order`    | `column.asc` or `column.desc`                                     |
-| `limit`    | Maximum number of rows to return (see [Pagination](#pagination))  |
-| `offset`   | Row offset for pagination                                          |
-| `Range`    | HTTP header for range-based pagination (e.g. `0-9`)               |
+| `limit`    | Maximum rows per response. Defaults to 200; maximum 200 (see [Pagination](#pagination)) |
+| `offset`   | Row offset for pagination. Maximum 10,000                          |
+| `Range`    | HTTP header for range-based pagination. Maximum span 200 rows (e.g. `0-199`) |
 
 Filter parameters are applied as query string key/value pairs — see [Filtering](#filtering).
 
@@ -255,6 +255,8 @@ Alternatively, use `limit` and `offset` query parameters:
 curl 'https://api.threatlandscape.io/rest/v1/stix_bundles?select=bundle_id,seq_id,api_created_at&order=seq_id.desc&limit=10&offset=20' \
   -H "apikey: YOUR_THREATLANDSCAPE_API_KEY"
 ```
+
+**Limits:** each request returns at most **200 rows**. If `limit` is omitted it defaults to 200, and values above 200 return `400`. `offset` is capped at **10,000**; for deeper history use `seq_id` cursor pagination instead of large offsets. `Range` requests may span at most 200 rows.
 
 ---
 
