@@ -27,6 +27,7 @@ Not every use case needs the same data. We built two distinct APIs so analysts a
     - [Array filters](#array-filters)
     - [Logical operators](#logical-operators)
   - [Pagination](#pagination)
+  - [Request quota](#request-quota)
   - [Sorting](#sorting)
   - [Selecting specific columns](#selecting-specific-columns)
   - [Common Query Recipes](#common-query-recipes)
@@ -257,6 +258,37 @@ curl 'https://api.threatlandscape.io/rest/v1/stix_bundles?select=bundle_id,seq_i
 ```
 
 **Limits:** each request returns at most **200 rows**. If `limit` is omitted it defaults to 200, and values above 200 return `400`. `offset` is capped at **10,000**; for deeper history use `seq_id` cursor pagination instead of large offsets. `Range` requests may span at most 200 rows.
+
+---
+
+## Request quota
+
+Each subscription has a **monthly request quota shared by everyone on the subscription** — every REST request, TAXII object fetch, and MCP tool call made with the subscription's API key counts against the same pool. The default Business quota is **5,000 requests per month**. Quotas reset at 00:00 UTC on the first day of each month.
+
+Rejected requests (invalid parameters, `limit` or `offset` over the caps) do not count.
+
+Every data response carries the current state of the pool:
+
+| Header | Meaning |
+|---|---|
+| `X-RateLimit-Limit` | Monthly requests included in your subscription |
+| `X-RateLimit-Remaining` | Requests left this month |
+| `X-RateLimit-Reset` | Unix timestamp (seconds) when the quota resets |
+
+When the pool is used up, requests return `429 Too Many Requests` with `X-RateLimit-Remaining: 0` and a `Retry-After` header pointing at the reset. A separate short-term burst limit can also return `429` with `Retry-After: 60`.
+
+Check your usage at any time — this call does **not** count against the quota:
+
+```bash
+curl 'https://api.threatlandscape.io/rest/v1/usage' \
+  -H "apikey: YOUR_THREATLANDSCAPE_API_KEY"
+```
+
+```json
+{ "api_role": "business", "monthly_limit": 5000, "used": 1234, "remaining": 3766, "reset_at": "2027-01-01T00:00:00+00:00" }
+```
+
+Need more? Contact us to raise your subscription's quota.
 
 ---
 
